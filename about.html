@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How It Works - FlagPole</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-md navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="/board.html">FlagPole</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-md-0">
+          <li class="nav-item"><a class="nav-link" href="/board.html">Flag Board</a></li><li class="nav-item"><a class="nav-link" href="/shop.html">ShopDemo</a></li><li class="nav-item"><a class="nav-link" href="/changes.html">Change Log</a></li><li class="nav-item"><a class="nav-link active" href="/about.html">How It Works</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4" style="max-width: 920px;">
+    <h1 class="h3 mb-3">How FlagPole Works</h1>
+    <p class="text-muted">
+      FlagPole separates code deployment from feature release. Both the old and new UI sections live in ShopDemo;
+      the flag service decides which one each shopper sees without redeploying anything.
+    </p>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6">1. Kill Switch</h2>
+            <p class="small mb-0">
+              Turning a flag off sets <code>enabled = 0</code>. This overrides rollout percentages and per-user overrides,
+              hiding a broken feature in every open ShopDemo tab within one second.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6">2. Stable Hash Buckets</h2>
+            <p class="small mb-0">
+              Instead of <code>Math.random()</code> (which flips on every refresh), each user gets a fixed bucket
+              <code>0..99</code> from <code>int(md5("flag_key:user_id")[:8], 16) % 100</code>.
+              Raising rollout from 30% &rarr; 50% &rarr; 70% only adds users and never removes anyone.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6">3. Evaluation Order</h2>
+            <ol class="small mb-0 ps-3">
+              <li>Unknown or archived flag &rarr; <code>false</code> ("unknown flag")</li>
+              <li><code>enabled == false</code> &rarr; <code>false</code> ("off")</li>
+              <li>Per-user override exists &rarr; override value ("override")</li>
+              <li><code>bucket &lt; rollout_pct</code> &rarr; <code>true</code> ("rollout: bucket B &lt; P")</li>
+              <li>Otherwise &rarr; <code>false</code> ("rollout: bucket B &gt;= P")</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6">4. Versioned Change Log &amp; Polling</h2>
+            <p class="small mb-0">
+              Every flag edit writes the update and its change-log row in one SQLite transaction, giving strictly contiguous
+              versions (1, 2, 3...). <code>flags.js</code> polls <code>/api/changes?since=&lt;v&gt;</code> every 500 ms and
+              re-evaluates only when new events arrive.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-2">Worked Example: Bucket Table for <code>new_checkout</code></h2>
+    <p class="small text-muted">
+      Example for <code>farah</code>: first 8 hex digits of <code>md5("new_checkout:farah")</code> are
+      <code>a8c7d77d</code> = 2,831,669,117, and <code>2,831,669,117 % 100 = 17</code>.
+    </p>
+    <div class="card mb-4">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>md5[:8]</th>
+              <th>Bucket</th>
+              <th>30%</th>
+              <th>50%</th>
+              <th>70%</th>
+              <th>100%</th>
+            </tr>
+          </thead>
+          <tbody class="mono small">
+            <tr><td>asha</td><td>e1c6562d</td><td>89</td><td>off</td><td>off</td><td>off</td><td>on</td></tr>
+            <tr><td>ben</td><td>c4bdf38c</td><td>88</td><td>off</td><td>off</td><td>off</td><td>on</td></tr>
+            <tr><td>chen</td><td>9f3a6422</td><td>66</td><td>off</td><td>off</td><td>on</td><td>on</td></tr>
+            <tr><td>dev</td><td>458b473c</td><td>44</td><td>off</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>ela</td><td>a2252e92</td><td>46</td><td>off</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>farah</td><td>a8c7d77d</td><td>17</td><td>on</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>gopi</td><td>dcb73548</td><td>48</td><td>off</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>hina</td><td>d2018b43</td><td>47</td><td>off</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>isha</td><td>3e7548d1</td><td>45</td><td>off</td><td>on</td><td>on</td><td>on</td></tr>
+            <tr><td>jay</td><td>78865f59</td><td>53</td><td>off</td><td>off</td><td>on</td><td>on</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-2">Worked Example: Evaluation Order (<code>new_checkout</code> at 50%)</h2>
+    <p class="small text-muted">Seeded overrides: <code>asha = true</code>, <code>dev = false</code>.</p>
+    <div class="card mb-4">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>State</th>
+              <th>User</th>
+              <th>Override</th>
+              <th>Bucket</th>
+              <th>Result</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            <tr><td>1</td><td>enabled=1, 50%</td><td>farah</td><td>-</td><td>17</td><td>true</td><td>rollout: bucket 17 &lt; 50</td></tr>
+            <tr><td>2</td><td>enabled=1, 50%</td><td>jay</td><td>-</td><td>53</td><td>false</td><td>rollout: bucket 53 &gt;= 50</td></tr>
+            <tr><td>3</td><td>enabled=1, 50%</td><td>asha</td><td>true</td><td>89</td><td>true</td><td>override</td></tr>
+            <tr><td>4</td><td>enabled=1, 50%</td><td>dev</td><td>false</td><td>44</td><td>false</td><td>override</td></tr>
+            <tr><td>5</td><td>enabled=0</td><td>asha</td><td>true</td><td>89</td><td>false</td><td>off</td></tr>
+            <tr><td>6</td><td>enabled=0</td><td>farah</td><td>-</td><td>17</td><td>false</td><td>off</td></tr>
+            <tr><td>7</td><td>archived</td><td>farah</td><td>-</td><td>-</td><td>false</td><td>unknown flag</td></tr>
+            <tr><td>8</td><td>enabled=1, 0%</td><td>asha</td><td>true</td><td>89</td><td>true</td><td>override</td></tr>
+            <tr><td>9</td><td>enabled=1, 0%</td><td>farah</td><td>-</td><td>17</td><td>false</td><td>rollout: bucket 17 &gt;= 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-2">Glossary</h2>
+    <dl class="row small">
+      <dt class="col-sm-3">Feature flag</dt>
+      <dd class="col-sm-9">A named boolean switch checked by the UI to show or hide a section without redeploying.</dd>
+      <dt class="col-sm-3">Kill switch</dt>
+      <dd class="col-sm-9">Setting <code>enabled = 0</code> so everyone immediately falls back to the old behaviour.</dd>
+      <dt class="col-sm-3">Bucket</dt>
+      <dd class="col-sm-9">A deterministic integer from 0 to 99 computed from <code>md5("flag:user")</code>.</dd>
+      <dt class="col-sm-3">Optimistic concurrency</dt>
+      <dd class="col-sm-9">Sending the flag's <code>rev</code> on PATCH so two editors cannot silently overwrite each other.</dd>
+      <dt class="col-sm-3">Last-known-good cache</dt>
+      <dd class="col-sm-9">The last valid flag snapshot saved in <code>localStorage</code> so ShopDemo works offline without flicker.</dd>
+    </dl>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

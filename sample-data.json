@@ -1,0 +1,58 @@
+{
+  "demo_users": [
+    "asha",
+    "ben",
+    "chen",
+    "dev",
+    "ela",
+    "farah",
+    "gopi",
+    "hina",
+    "isha",
+    "jay"
+  ],
+  "flags": [
+    {
+      "key": "promo_banner",
+      "description": "Diwali sale banner on top of the shop",
+      "enabled": 1,
+      "rollout_pct": 100
+    },
+    {
+      "key": "new_checkout",
+      "description": "Redesigned one-page checkout",
+      "enabled": 1,
+      "rollout_pct": 50
+    },
+    {
+      "key": "recommendations",
+      "description": "'You may also like' product cards",
+      "enabled": 1,
+      "rollout_pct": 100
+    },
+    {
+      "key": "chat_support",
+      "description": "Kill switch for the third-party chat widget",
+      "enabled": 1,
+      "rollout_pct": 100
+    },
+    {
+      "key": "dark_mode",
+      "description": "Dark theme for the shop (not ready yet)",
+      "enabled": 0,
+      "rollout_pct": 0
+    }
+  ],
+  "overrides": [
+    {
+      "flag_key": "new_checkout",
+      "user_id": "asha",
+      "value": 1
+    },
+    {
+      "flag_key": "new_checkout",
+      "user_id": "dev",
+      "value": 0
+    }
+  ]
+}

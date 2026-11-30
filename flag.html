@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flag Detail - FlagPole</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-md navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="/board.html">FlagPole</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-md-0">
+          <li class="nav-item"><a class="nav-link active" href="/board.html">Flag Board</a></li><li class="nav-item"><a class="nav-link" href="/shop.html">ShopDemo</a></li><li class="nav-item"><a class="nav-link" href="/changes.html">Change Log</a></li><li class="nav-item"><a class="nav-link" href="/about.html">How It Works</a></li>
+        </ul>
+        <button id="adminKeyBtn" type="button" class="btn btn-sm btn-outline-light">
+          Settings <span id="roleBadge" class="badge bg-secondary ms-1">Read-only</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div class="mb-3">
+      <a href="/board.html" class="small text-decoration-none">&larr; Back to Flag Board</a>
+    </div>
+
+    <div id="detailSpinner" class="text-center py-5">
+      <div class="spinner-border text-secondary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+
+    <div id="detailError" class="alert alert-danger" hidden></div>
+
+    <div id="detailContent" hidden>
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h1 id="flagTitle" class="h4 mono mb-0"></h1>
+            <span id="flagStatusBadge" class="badge bg-secondary"></span>
+          </div>
+          <p id="flagDescription" class="text-muted mb-1 mt-1"></p>
+          <div id="flagMeta" class="small text-muted"></div>
+        </div>
+        <button id="detailArchiveBtn" type="button" class="btn btn-sm btn-outline-danger" hidden>Archive Flag</button>
+      </div>
+
+      <div id="recentlyEvaluatedWarn" class="alert alert-warning small py-2" hidden>
+        This flag was evaluated in the last 5 minutes. Make sure no live pages still depend on it before archiving.
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="fw-semibold">Evaluation Preview (10 Demo Users)</span>
+              <span id="previewSummary" class="small text-muted"></span>
+            </div>
+            <div class="card-body">
+              <div class="row g-2 align-items-center mb-3">
+                <div class="col-auto">
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="previewEnabledCheck">
+                    <label class="form-check-label small" for="previewEnabledCheck">Enabled</label>
+                  </div>
+                </div>
+                <div class="col">
+                  <input type="range" class="form-range" min="0" max="100" id="previewSlider" aria-label="Preview rollout percentage">
+                </div>
+                <div class="col-auto">
+                  <span id="previewPctLabel" class="badge bg-dark mono">0%</span>
+                </div>
+              </div>
+              <p class="small text-muted mb-2">
+                Move the slider to preview who gets this flag before saving changes on the Flag Board.
+              </p>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>User</th>
+                      <th>Bucket</th>
+                      <th>Result</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody id="previewTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card">
+            <div class="card-header fw-semibold">Per-User Overrides</div>
+            <div class="card-body">
+              <form id="addOverrideForm" class="row g-2 mb-3" hidden>
+                <div class="col-5">
+                  <select id="overrideUserSelect" class="form-select form-select-sm" aria-label="Select demo user"></select>
+                </div>
+                <div class="col-4">
+                  <select id="overrideValueSelect" class="form-select form-select-sm" aria-label="Override value">
+                    <option value="true">Force ON</option>
+                    <option value="false">Force OFF</option>
+                  </select>
+                </div>
+                <div class="col-3 d-grid">
+                  <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                </div>
+              </form>
+
+              <p id="overridesEmpty" class="small text-muted mb-0">No per-user overrides set for this flag.</p>
+
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <tbody id="overridesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-header fw-semibold">Flag Change History (Last 50)</div>
+        <div class="card-body p-0">
+          <p id="historyEmpty" class="small text-muted p-3 mb-0" hidden>No changes recorded yet.</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Version</th>
+                  <th>Time (UTC)</th>
+                  <th>Field</th>
+                  <th>Old &rarr; New</th>
+                  <th>Actor</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <div class="modal fade" id="adminKeyModal" tabindex="-1" aria-labelledby="adminKeyModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="adminKeyModalLabel">Admin Key Settings</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">
+            Paste the <code>ADMIN_KEY</code> from your local <code>.env</code> file to enable flag creation and edits.
+            It is kept in <code>sessionStorage</code> and cleared when this tab closes.
+          </p>
+          <label for="adminKeyInput" class="form-label">X-Admin-Key</label>
+          <input type="password" class="form-control" id="adminKeyInput" placeholder="Enter admin key" autocomplete="off">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary me-auto" id="clearAdminKeyBtn">Clear Key</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveAdminKeyBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/flag.js"></script>
+</body>
+</html>
